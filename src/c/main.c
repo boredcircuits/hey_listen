@@ -1,5 +1,8 @@
 #include <pebble.h>
 
+//#define SCREENSHOT
+//#define SCREENSHOT_SONG
+
 #define DEFAULT_STEP_GOAL 10000
 #define MIN_ACTIVE_STEPS 500
 #define STEP_AVERAGE 14
@@ -156,7 +159,7 @@ static const struct Song {
   [Song_Time] = {
     .background = GColorElectricBlue,
     .n64 = false,
-    .tempo = 100,
+    .tempo = 85,
     .spacing = 15,
     .length = 17,
     .notes = (Note[]) {
@@ -185,7 +188,7 @@ static const struct Song {
   [Song_Lullaby] = {
     .background = GColorShockingPink,
     .n64 = false,
-    .tempo = 120,
+    .tempo = 100,
     .spacing = 10,
     .length = 11,
     .notes = (Note[]) {
@@ -230,7 +233,7 @@ static const struct Song {
   [Song_Time_N64] = {
     .background = GColorWindsorTan,
     .n64 = true,
-    .tempo = 100,
+    .tempo = 85,
     .spacing = 7,
     .length = 12,
     .notes = (Note[]) {
@@ -252,7 +255,7 @@ static const struct Song {
   [Song_Lullaby_N64] = {
     .background = GColorWindsorTan,
     .n64 = true,
-    .tempo = 120,
+    .tempo = 100,
     .spacing = 5,
     .length = 12,
     .notes = (Note[]) {
@@ -387,7 +390,9 @@ static void update_background(Layer* layer, GContext* ctx) {
 
 // Draws the compass
 static void update_compass(Layer* layer, GContext* ctx) {
-  if ( !s_state.backlight )
+  if ( !s_state.backlight || 
+       s_state.compass.compass_status == CompassStatusUnavailable ||
+       s_state.compass.compass_status == CompassStatusDataInvalid)
     return;
   
   GRect bounds = layer_get_bounds(layer);
@@ -528,10 +533,17 @@ static void request_weather() {
 
 // Handles time updates
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
+#ifdef SCREENSHOT
+  tick_time->tm_hour = 10;
+  tick_time->tm_min = 8;
+  tick_time->tm_mday = 23;
+#endif
+#ifdef SCREENSHOT_SONG
+  play_song(Song_Time_N64);
+#endif
+  
   s_state.min_angle = TRIG_MAX_ANGLE * tick_time->tm_min / 60;
   s_state.hour_angle = (TRIG_MAX_ANGLE * tick_time->tm_hour + s_state.min_angle) / 12;
-  //s_state.min_angle = TRIG_MAX_ANGLE * tick_time->tm_sec / 60;
-  //s_state.hour_angle = (TRIG_MAX_ANGLE * (tick_time->tm_min % 12) + s_state.min_angle) / 12;
   layer_mark_dirty(s_analog_layer);
   
   static char date[3];
@@ -542,6 +554,10 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   uint32_t steps = health_service_sum_today(HealthMetricStepCount);
   uint32_t goal = step_goal();
   uint32_t each_medallion = goal / 6;
+  
+#ifdef SCREENSHOT
+  steps = 10000;
+#endif
   
   for ( int i = 0; i < 6; i++ )
     layer_set_hidden(bitmap_layer_get_layer(s_medallions_layer[i]), steps < (i + 1) * each_medallion);
@@ -594,6 +610,11 @@ static void battery_handler(BatteryChargeState state) {
 
 // Handles compass updates
 static void compass_handler(CompassHeadingData data) {
+#ifdef SCREENSHOT
+  data.true_heading = DEG_TO_TRIGANGLE(337);
+  data.compass_status = CompassStatusCalibrated;
+#endif
+  
   s_state.compass = data;
   layer_mark_dirty(s_compass_layer);
 }

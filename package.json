@@ -384,6 +384,7 @@
         },
         "sdkVersion": "3",
         "targetPlatforms": [
+            "emery",
             "gabbro"
         ],
         "usesPermissions": [
